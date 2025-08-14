@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pakistani Food Nutrition Calculator</title>
+<style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f8f9fa; }
+    h1 { text-align: center; color: #333; }
+    .container { max-width: 900px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    select, input, button { padding: 5px; margin: 5px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #ddd; padding: 6px; text-align: center; font-size: 14px; }
+    th { background: #eee; }
+    .progress { height: 12px; background: #ddd; border-radius: 6px; overflow: hidden; margin-top: 3px; }
+    .progress-bar { height: 100%; background: #4caf50; }
+    .remove-btn { background: red; color: white; border: none; padding: 4px 8px; cursor: pointer; }
+    .reset-btn { background: darkorange; color: white; border: none; padding: 6px 12px; margin-top: 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Pakistani Food Nutrition Calculator</h1>
+
+    <select id="foodSelect"></select>
+    <button onclick="addFood()">Add</button>
+    <br>
+    <input type="text" id="customFood" placeholder="Add new food name">
+    <button onclick="addCustomFood()">Add Custom Food</button>
+
+    <table id="mealTable">
+        <thead>
+            <tr>
+                <th>Food</th><th>Calories</th><th>Protein (g)</th><th>Carbs (g)</th><th>Fat (g)</th>
+                <th>Fiber (g)</th><th>Sugar (g)</th><th>Calcium (mg)</th><th>Iron (mg)</th><th>Potassium (mg)</th>
+                <th>Magnesium (mg)</th><th>Vit A (µg)</th><th>Vit B12 (µg)</th><th>Vit C (mg)</th><th>Vit D (µg)</th><th>Folate (µg)</th>
+                <th>Remove</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h3>Daily Totals</h3>
+    <div id="totals"></div>
+    <button class="reset-btn" onclick="resetAll()">Reset All</button>
+</div>
+
+<script>
+const RDA = {cal:2500, protein:56, carbs:300, fat:70, fiber:30, sugar:50, calcium:1000, iron:8, potassium:3500, magnesium:400, vitA:900, vitB12:2.4, vitC:90, vitD:15, folate:400};
+
+let foodDB = {
+    "Egg Omelette": {cal:154, protein:11, carbs:1, fat:12, fiber:0, sugar:1, calcium:60, iron:1.5, potassium:120, magnesium:10, vitA:160, vitB12:1, vitC:0, vitD:1, folate:25},
+    "Ghee Paratha": {cal:260, protein:5, carbs:32, fat:13, fiber:2, sugar:1, calcium:20, iron:2, potassium:100, magnesium:15, vitA:10, vitB12:0, vitC:0, vitD:0, folate:30},
+    "Milk Tea": {cal:100, protein:3, carbs:12, fat:4, fiber:0, sugar:10, calcium:100, iron:0, potassium:150, magnesium:12, vitA:50, vitB12:0.5, vitC:0, vitD:1, folate:5},
+    "Sooper Biscuit Half Roll": {cal:150, protein:2, carbs:22, fat:6, fiber:1, sugar:8, calcium:10, iron:1, potassium:40, magnesium:5, vitA:0, vitB12:0, vitC:0, vitD:0, folate:5},
+    "Normal Paratha": {cal:210, protein:5, carbs:28, fat:9, fiber:2, sugar:1, calcium:20, iron:2, potassium:100, magnesium:15, vitA:0, vitB12:0, vitC:0, vitD:0, folate:30},
+    "Roti": {cal:120, protein:3, carbs:20, fat:3, fiber:2, sugar:0, calcium:10, iron:1, potassium:70, magnesium:10, vitA:0, vitB12:0, vitC:0, vitD:0, folate:20},
+    "1 Plate Daal Chawal": {cal:350, protein:12, carbs:60, fat:6, fiber:7, sugar:3, calcium:50, iron:3, potassium:400, magnesium:40, vitA:0, vitB12:0, vitC:2, vitD:0, folate:150},
+    "1 Plate Chana Pulao": {cal:400, protein:14, carbs:65, fat:8, fiber:9, sugar:3, calcium:70, iron:3.5, potassium:450, magnesium:50, vitA:0, vitB12:0, vitC:3, vitD:0, folate:180},
+    "1 Plate Biryani": {cal:450, protein:18, carbs:65, fat:14, fiber:4, sugar:3, calcium:60, iron:3, potassium:400, magnesium:40, vitA:50, vitB12:1, vitC:4, vitD:0.5, folate:150},
+    "1 Plate Daal Any": {cal:300, protein:11, carbs:50, fat:5, fiber:7, sugar:2, calcium:50, iron:3, potassium:350, magnesium:35, vitA:0, vitB12:0, vitC:2, vitD:0, folate:150},
+    "1 Plate Chawal": {cal:300, protein:6, carbs:65, fat:1, fiber:1, sugar:0, calcium:20, iron:1, potassium:100, magnesium:10, vitA:0, vitB12:0, vitC:0, vitD:0, folate:10},
+    "1 Ande Wala Burger": {cal:350, protein:15, carbs:35, fat:15, fiber:3, sugar:4, calcium:80, iron:3, potassium:300, magnesium:25, vitA:80, vitB12:1, vitC:2, vitD:1, folate:60},
+    "1 Fries Small": {cal:200, protein:3, carbs:30, fat:9, fiber:3, sugar:0, calcium:15, iron:1, potassium:500, magnesium:20, vitA:0, vitB12:0, vitC:10, vitD:0, folate:20},
+    "1 Cucumber Small": {cal:8, protein:0.3, carbs:2, fat:0.1, fiber:0.5, sugar:1, calcium:8, iron:0.2, potassium:76, magnesium:6, vitA:55, vitB12:0, vitC:2.8, vitD:0, folate:7},
+    "1 Cup Yogurt": {cal:150, protein:8, carbs:12, fat:8, fiber:0, sugar:12, calcium:275, iron:0.1, potassium:240, magnesium:25, vitA:70, vitB12:1.4, vitC:0, vitD:1, folate:12},
+    "1 Cup Milk": {cal:103, protein:8, carbs:12, fat:2.4, fiber:0, sugar:12, calcium:300, iron:0.1, potassium:366, magnesium:27, vitA:68, vitB12:1, vitC:0, vitD:2.5, folate:12},
+    "1 Banana Medium": {cal:105, protein:1.3, carbs:27, fat:0.3, fiber:3, sugar:14, calcium:6, iron:0.3, potassium:422, magnesium:32, vitA:76, vitB12:0, vitC:10, vitD:0, folate:24},
+    "1 Plate Aloo": {cal:200, protein:5, carbs:40, fat:4, fiber:4, sugar:2, calcium:20, iron:2, potassium:500, magnesium:25, vitA:0, vitB12:0, vitC:10, vitD:0, folate:20},
+    "1 Plate Sabzi": {cal:150, protein:4, carbs:25, fat:5, fiber:5, sugar:5, calcium:40, iron:2, potassium:300, magnesium:20, vitA:200, vitB12:0, vitC:15, vitD:0, folate:40},
+    "1 Glass Jaw Milk Shake": {cal:250, protein:9, carbs:35, fat:8, fiber:1, sugar:25, calcium:300, iron:1, potassium:400, magnesium:30, vitA:80, vitB12:1, vitC:0, vitD:2, folate:15},
+    "1 Slice of Bread": {cal:70, protein:2, carbs:13, fat:1, fiber:1, sugar:2, calcium:30, iron:0.7, potassium:40, magnesium:8, vitA:0, vitB12:0, vitC:0, vitD:0, folate:15}
+};
+
+let meals = JSON.parse(localStorage.getItem("meals") || "[]");
+
+function populateFoodSelect(){
+    let sel = document.getElementById("foodSelect");
+    sel.innerHTML = "";
+    Object.keys(foodDB).forEach(f => {
+        let opt = document.createElement("option");
+        opt.value = f; opt.textContent = f;
+        sel.appendChild(opt);
+    });
+}
+
+function addFood(){
+    let food = document.getElementById("foodSelect").value;
+    meals.push(food);
+    saveMeals();
+    renderTable();
+}
+
+function addCustomFood(){
+    let name = document.getElementById("customFood").value.trim();
+    if(name && foodDB[name]){ meals.push(name); saveMeals(); renderTable(); }
+    else alert("Food not found in database.");
+    document.getElementById("customFood").value = "";
+}
+
+function removeMeal(index){
+    meals.splice(index,1);
+    saveMeals();
+    renderTable();
+}
+
+function resetAll(){
+    meals = [];
+    saveMeals();
+    renderTable();
+}
+
+function saveMeals(){
+    localStorage.setItem("meals", JSON.stringify(meals));
+}
+
+function renderTable(){
+    let tbody = document.querySelector("#mealTable tbody");
+    tbody.innerHTML = "";
+    let totals = {cal:0, protein:0, carbs:0, fat:0, fiber:0, sugar:0, calcium:0, iron:0, potassium:0, magnesium:0, vitA:0, vitB12:0, vitC:0, vitD:0, folate:0};
+    meals.forEach((food, idx) => {
+        let d = foodDB[food];
+        let tr = `<tr><td>${food}</td><td>${d.cal}</td><td>${d.protein}</td><td>${d.carbs}</td><td>${d.fat}</td>
+        <td>${d.fiber}</td><td>${d.sugar}</td><td>${d.calcium}</td><td>${d.iron}</td><td>${d.potassium}</td>
+        <td>${d.magnesium}</td><td>${d.vitA}</td><td>${d.vitB12}</td><td>${d.vitC}</td><td>${d.vitD}</td><td>${d.folate}</td>
+        <td><button class="remove-btn" onclick="removeMeal(${idx})">X</button></td></tr>`;
+        tbody.innerHTML += tr;
+        Object.keys(totals).forEach(k => totals[k] += d[k]);
+    });
+    let totalsHTML = "";
+    Object.keys(totals).forEach(k => {
+        let percent = Math.min(100, ((totals[k] / RDA[k]) * 100).toFixed(1));
+        totalsHTML += `<b>${k.toUpperCase()}</b>: ${totals[k].toFixed(1)} / ${RDA[k]}<div class="progress"><div class="progress-bar" style="width:${percent}%;"></div></div>`;
+    });
+    document.getElementById("totals").innerHTML = totalsHTML;
+}
+
+populateFoodSelect();
+renderTable();
+</script>
+</body>
+</html>
